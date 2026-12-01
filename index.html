@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Éditeur-simulateur de mécanismes plans — Schémas cinématiques normalisés ISO 3952. Bielle-manivelle, quadrilatère articulé, engrenages, came.">
+    <title>SimCinématique — Simulateur de Mécanismes Plans</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ====== EN-TÊTE ====== -->
+<header class="app-header">
+    <div class="logo-area">
+        <svg class="header-logo-svg" viewBox="0 0 40 40" width="30" height="30">
+            <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 2" />
+            <circle cx="20" cy="20" r="3.5" fill="currentColor" />
+            <line x1="20" y1="20" x2="32" y2="12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+            <circle cx="32" cy="12" r="3.5" fill="#ffffff" stroke="currentColor" stroke-width="2" />
+            <line x1="32" y1="12" x2="18" y2="8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="18" cy="8" r="3" fill="#ffffff" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <div class="logo-text">
+            <span class="logo-title">SimCinématique</span>
+            <span class="logo-subtitle">Sciences de l'Ingénieur / CAO</span>
+        </div>
+    </div>
+    
+    <nav class="header-nav">
+        <button id="btnToggleLibrary" class="nav-btn active" title="Ouvrir la bibliothèque de modèles et sauvegardes">📂 Bibliothèque de TP</button>
+        <button id="btnToggleCreator" class="nav-btn" title="Activer le mode conception libre de schémas">🛠 Mode Création Libre</button>
+    </nav>
+
+    <div class="header-right">
+        <!-- Le sélecteur du haut est synchronisé avec la bibliothèque de gauche -->
+        <select id="mechanismSelect" class="mechanism-select" aria-label="Sélection du mécanisme" style="display: none;">
+            <option value="slider-crank">1 — Bielle-Manivelle</option>
+            <option value="four-bar">2 — Quadrilatère Articulé</option>
+            <option value="gear-train">3 — Train d'Engrenages</option>
+            <option value="rack-pinion">4 — Pignon-Crémaillère</option>
+            <option value="eccentric">5 — Excentrique</option>
+            <option value="cam-follower">6 — Came et Galet</option>
+        </select>
+        <div id="mobilityBadge" class="mobility-badge ok">
+            Mobilité : m = <span id="mobilityValue">1</span>
+        </div>
+    </div>
+</header>
+
+<!-- ====== CONTENU PRINCIPAL ====== -->
+<main class="app-main">
+
+    <!-- Panneau latéral gauche (Bibliothèque, Création, Sauvegardes) -->
+    <aside id="leftSidebar" class="left-sidebar active">
+        <!-- Section Bibliothèque de Modèles & Sauvegardes -->
+        <div id="sidebarLibrary" class="sidebar-section">
+            <h3 class="sidebar-title">Modèles Pédagogiques (ISO 3952)</h3>
+            <div class="presets-list">
+                <div class="preset-item active" data-preset="slider-crank">
+                    <span class="preset-icon">▬⬚</span>
+                    <div class="preset-info">
+                        <h4>Bielle-Manivelle</h4>
+                        <p>Transformation rotation/translation</p>
+                    </div>
+                </div>
+                <div class="preset-item" data-preset="four-bar">
+                    <span class="preset-icon">⬡</span>
+                    <div class="preset-info">
+                        <h4>Quadrilatère Articulé</h4>
+                        <p>Structure fermée à 4 barres pivots</p>
+                    </div>
+                </div>
+                <div class="preset-item" data-preset="gear-train">
+                    <span class="preset-icon">⚙⚙</span>
+                    <div class="preset-info">
+                        <h4>Train d'Engrenages</h4>
+                        <p>Rapports et engrènement de roues</p>
+                    </div>
+                </div>
+                <div class="preset-item" data-preset="rack-pinion">
+                    <span class="preset-icon">⚙▬</span>
+                    <div class="preset-info">
+                        <h4>Pignon-Crémaillère</h4>
+                        <p>Mouvement linéaire par engrenage</p>
+                    </div>
+                </div>
+                <div class="preset-item" data-preset="eccentric">
+                    <span class="preset-icon">◎</span>
+                    <div class="preset-info">
+                        <h4>Excentrique</h4>
+                        <p>Disque excentré et poussoir plan</p>
+                    </div>
+                </div>
+                <div class="preset-item" data-preset="cam-follower">
+                    <span class="preset-icon">☊</span>
+                    <div class="preset-info">
+                        <h4>Came et Galet</h4>
+                        <p>Profil de came cinématique complexe</p>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 class="sidebar-title">Conceptions Enregistrées</h3>
+            <div id="savesList" class="saves-compact-list">
+                <div class="empty-saves-msg">Aucune sauvegarde locale disponible.</div>
+            </div>
+            
+            <h3 class="sidebar-title">Fichiers & Partage</h3>
+            <div class="io-compact">
+                <input type="file" id="importFile" accept=".json" style="display:none">
+                <button id="btnTriggerImport" class="compact-btn">📂 Importer TP (.json)</button>
+                <button id="btnDownloadSave" class="compact-btn">📤 Exporter (.json)</button>
+            </div>
+        </div>
+        
+        <!-- Section Outils de Conception & Arbre de Construction -->
+        <div id="sidebarCreator" class="sidebar-section" style="display:none">
+            <h3 class="sidebar-title">Outils de Tracé CAO</h3>
+            <div class="creator-tools-grid">
+                <button class="tool-btn active" id="toolSelect" title="Sélectionner / Déplacer (V)">🖱 Sélection</button>
+                <button class="tool-btn" id="toolAnchor" title="Ajouter Pivot Fixe au Bâti (A)">⊙ Pivot Fixe</button>
+                <button class="tool-btn" id="toolPoint" title="Ajouter Pivot Mobile Libre (P)">◦ Point Libre</button>
+                <button class="tool-btn" id="toolBar" title="Relier deux points par une barre (L)">▬ Liaison Barre</button>
+                <button class="tool-btn" id="toolSlider" title="Créer une liaison glissière rectiligne (G)">⬚ Glissière</button>
+                <button class="tool-btn" id="toolMotor" title="Définir un point d'entrée moteur (M)">↻ Moteur</button>
+                <button class="tool-btn" id="toolGear" title="Définir un pivot comme engrenage (E)">⚙ Engrenage</button>
+                <button class="tool-btn" id="toolMeasure" title="Mesurer une distance temporaire (D)">📏 Mesurer</button>
+                <button class="tool-btn" id="toolDuplicate" title="Dupliquer le sous-ensemble sélectionné (C)">📋 Dupliquer</button>
+            </div>
+            
+            <h3 class="sidebar-title">Accroches géométriques</h3>
+            <div class="snapping-options">
+                <label class="display-option">
+                    <input type="checkbox" id="chkSnapToGrid" checked> Accroche Grille
+                </label>
+                <label class="display-option">
+                    <input type="checkbox" id="chkSnapSmart" checked> Alignement (Angles/Milieux)
+                </label>
+            </div>
+
+            <h3 class="sidebar-title">Historique</h3>
+            <div class="history-controls">
+                <button id="btnUndo" class="compact-btn" title="Annuler (Ctrl+Z)">↶ Annuler</button>
+                <button id="btnRedo" class="compact-btn" title="Rétablir (Ctrl+Y)">↷ Rétablir</button>
+            </div>
+
+            <div class="creator-danger-zone">
+                <button class="tool-btn delete-btn" id="toolDelete" title="Supprimer l'élément sélectionné (Suppr)">🗑 Supprimer</button>
+                <button class="tool-btn save-btn" id="toolSave" title="Enregistrer localement (Ctrl+S)">💾 Sauvegarder</button>
+            </div>
+            
+            <h3 class="sidebar-title">Arbre des Composants</h3>
+            <div class="structure-tree-wrapper">
+                <ul id="structureTree" class="structure-tree">
+                    <!-- Rempli dynamiquement en JS -->
+                </ul>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Zone de visualisation (gauche/centre) -->
+    <div class="viz-panel">
+
+        <!-- Canvas principal -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="mainCanvas"></canvas>
+            
+            <!-- Bandeau d'alerte non bloquant pour le solveur -->
+            <div class="alert-banner" id="resolutionAlert" style="display:none">
+                ⚠ Configuration cinématique non résoluble à cette position. Mouvement gelé.
+            </div>
+
+            <!-- Overlay d'informations -->
+            <div class="canvas-overlay">
+                <span class="info-tag" id="overlayAngle">θ = 0.00°</span>
+                <span class="info-tag" id="overlayZoom">Zoom: 100%</span>
+            </div>
+            <!-- Indicateur de blocage -->
+            <div class="blocked-indicator" id="blockedIndicator">
+                ⚠ Mécanisme bloqué
+            </div>
+            <!-- Barre d'outils de création (doublée en haut du canvas si besoin, ou masquée si déportée) -->
+            <div class="editor-toolbar" id="editorToolbar" style="display:none">
+                <!-- Gardé pour compatibilité JS mais masqué -->
+            </div>
+            <!-- Contrôles de zoom -->
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="btnZoomIn" title="Zoom +">+</button>
+                <button class="zoom-btn" id="btnZoomOut" title="Zoom −">−</button>
+                <button class="zoom-btn" id="btnZoomReset" title="Recentrer">⊙</button>
+            </div>
+        </div>
+
+        <!-- Graphiques position / vitesse / accélération -->
+        <div class="graphs-panel">
+            <div class="graph-wrapper">
+                <span class="graph-label">Position</span>
+                <canvas id="graphPosition"></canvas>
+            </div>
+            <div class="graph-wrapper">
+                <span class="graph-label">Vitesse</span>
+                <canvas id="graphVelocity"></canvas>
+            </div>
+            <div class="graph-wrapper">
+                <span class="graph-label">Accélération</span>
+                <canvas id="graphAcceleration"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau de contrôle (droite) -->
+    <aside class="control-panel">
+
+        <!-- Palette contextuelle de propriétés (remplace prompts) -->
+        <section class="panel-section" id="contextualParams" style="display:none">
+            <h2 class="section-title">Propriétés Contextuelles</h2>
+            <div id="contextualParamsFields"></div>
+        </section>
+
+        <!-- Paramètres géométriques -->
+        <section class="panel-section" id="sectionStaticParams">
+            <h2 class="section-title">Paramètres géométriques</h2>
+            <div id="paramsContainer"></div>
+            <div id="validationMsg" class="validation-msg"></div>
+            <div id="grashofInfo" class="grashof-info" style="display:none"></div>
+        </section>
+
+        <!-- Contrôles d'animation -->
+        <section class="panel-section">
+            <h2 class="section-title">Animation</h2>
+            <div class="anim-controls">
+                <button class="anim-btn" id="btnPlay" title="Lecture">▶</button>
+                <button class="anim-btn" id="btnPause" title="Pause">⏸</button>
+                <button class="anim-btn" id="btnReset" title="Remise à zéro">⏹</button>
+                <button class="anim-btn" id="btnStep" title="Image suivante (+1°)">⏭</button>
+            </div>
+            <div class="speed-row">
+                <label>Vitesse</label>
+                <input type="range" class="param-slider" id="speedSlider"
+                       min="0.1" max="5" step="0.1" value="1">
+                <span class="speed-value" id="speedValue">1.0×</span>
+            </div>
+            <div class="input-display" id="inputDisplay">θ = 0.00° (0.000 rad)</div>
+        </section>
+
+        <!-- Options d'affichage -->
+        <section class="panel-section">
+            <h2 class="section-title">Affichage</h2>
+            <div class="display-options">
+                <label class="display-option">
+                    <input type="checkbox" id="chkTrajectory"> Trajectoire
+                </label>
+                <select id="trajectoryPoint" class="trajectory-select" style="display:none">
+                    <!-- Rempli dynamiquement -->
+                </select>
+                <label class="display-option">
+                    <input type="checkbox" id="chkVelocity"> Vecteurs vitesse
+                </label>
+                <label class="display-option">
+                    <input type="checkbox" id="chkLabels" checked> Numéros des pièces
+                </label>
+                <label class="display-option">
+                    <input type="checkbox" id="chkGrid" checked> Grille de référence
+                </label>
+                <label class="display-option">
+                    <input type="checkbox" id="chkDimensions"> Cotes (longueurs)
+                </label>
+                <!-- Option Thème Sombre masquée car tout l'app est en thème clair technique pro -->
+                <label class="display-option" style="display:none">
+                    <input type="checkbox" id="chkDarkCanvas"> Thème sombre (Dessin)
+                </label>
+            </div>
+        </section>
+
+        <!-- Valeurs instantanées -->
+        <section class="panel-section">
+            <h2 class="section-title">Valeurs instantanées</h2>
+            <table class="values-table" id="valuesTable">
+                <thead>
+                    <tr><th>Grandeur</th><th>Valeur</th></tr>
+                </thead>
+                <tbody id="valuesBody">
+                    <!-- Rempli dynamiquement -->
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Export -->
+        <section class="panel-section">
+            <h2 class="section-title">Export de données</h2>
+            <div class="export-buttons">
+                <button class="export-btn" id="btnExportCSV">📊 CSV</button>
+                <button class="export-btn" id="btnExportSVG">🖼 SVG</button>
+            </div>
+        </section>
+
+    </aside>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
